@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎪 Roue des postes - Services Brossard</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+  background:#e8e8e8;
+  display:flex;flex-direction:column;align-items:center;
+  min-height:100vh;padding:30px 20px;
+  user-select:none;
+}
+h1{font-size:1.45em;margin-bottom:24px;text-align:center;color:#333}
+.wheel-wrap{position:relative;display:inline-block}
+.pointer{
+  position:absolute;top:-8px;left:50%;transform:translateX(-50%);
+  width:0;height:0;
+  border-left:18px solid transparent;border-right:18px solid transparent;
+  border-top:32px solid #333;
+  z-index:10;filter:drop-shadow(0 2px 4px rgba(0,0,0,.35));
+}
+canvas{display:block;cursor:default}
+.controls{margin-top:22px;display:flex;gap:12px;align-items:center}
+.btn{
+  padding:11px 28px;font-size:1.05em;
+  background:#fff;border:2px solid #ccc;border-radius:10px;
+  cursor:pointer;font-family:inherit;transition:all .15s;
+}
+.btn:hover{background:#f5f5f5;border-color:#aaa}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+#muteBtn{padding:11px 16px;font-size:1.15em}
+#result{
+  margin-top:18px;font-size:1.2em;min-height:1.6em;
+  color:#333;text-align:center;
+  transition:opacity .3s;
+}
+#winnerDetail{
+  margin-top:14px;
+  background:#fff;border-radius:14px;
+  padding:22px 28px;
+  box-shadow:0 8px 32px rgba(0,0,0,.16);
+  max-width:380px;min-width:260px;
+  text-align:center;line-height:1.75;
+  font-size:.95em;color:#333;
+  display:none;
+}
+#winnerDetail b{font-size:1.08em}
+#tooltip{
+  position:fixed;
+  background:#fff;border-radius:14px;
+  padding:22px 28px;
+  box-shadow:0 8px 32px rgba(0,0,0,.16);
+  max-width:380px;min-width:260px;
+  text-align:center;line-height:1.75;
+  pointer-events:none;z-index:200;
+  opacity:0;transition:opacity .15s ease;
+  font-size:.95em;color:#333;
+}
+#tooltip b{font-size:1.08em}
+</style>
+</head>
+<body>
+
+<h1>🎪 Chaque jour un nouveau poste... bienvenue dans le chaos organis&eacute; 😎🔥</h1>
+
+<div class="wheel-wrap">
+  <div class="pointer"></div>
+  <canvas id="wheel"></canvas>
+</div>
+
+<div class="controls">
+  <button class="btn" id="spinBtn">🎪 Tourner</button>
+  <button class="btn" id="muteBtn" title="Son">🔊</button>
+</div>
+
+<div id="result"></div>
+<div id="winnerDetail"></div>
+<div id="tooltip"></div>
+
+<script>
+const options=[
+{label:"\u{1F3E0} Accueil",color:"#1abc9c",desc:"<b>\u{1F3E0} ACCUEIL</b><br><br>\u{1F389} F\u00e9licitations\u00a0! Tu es au comptoir de Services Brossard, \u00e0 l\u2019accueil.<br><br>\u{1F4EC} Tu g\u00e8res tout le courrier qui arrive<br>\u{1F465} Tu accueilles les citoyens en personne<br>\u{1F4B0} Tu effectues des encaissements<br>\u{1F4CB} Tu traites des requ\u00eates entre deux visites"},
+{label:"\u{1F5A5}\uFE0F BO Comptoir",color:"#e67e22",desc:"<b>\u{1F5A5}\uFE0F BACK OFFICE COMPTOIR</b><br><br>\u{1F389} F\u00e9licitations\u00a0! Tu es back office de Services Brossard, au guichet 5.<br><br>\u{1F4C2} Tu fais des demandes internes<br>\u{1F91D} Tu offres du soutien au comptoir"},
+{label:"\u{1F3DB}\uFE0F \u00c9lus",color:"#34495e",desc:"<b>\u{1F3DB}\uFE0F ASSIGNATION \u00c9LU</b><br><br>\u{1F389} F\u00e9licitations tu es chez toi.<br><br>\u{1F4CB} Tu traites toutes les requ\u00eates pour les conseillers municipaux"},
+{label:"\u{1F4B0} Caisse 1",color:"#3498db",desc:"<b>\u{1F4B0} CAISSE 1</b><br><br>\u{1F389} F\u00e9licitations\u00a0! Tu es au comptoir de Services Brossard, au guichet 1.<br><br>\u{1F465} Tu accueilles les citoyens en personne<br>\u{1F4B3} Tu effectues plusieurs encaissements<br>\u{1F4CB} Tu traites des requ\u00eates entre deux visites"},
+{label:"\u{1F4B3} Caisse 2",color:"#9b59b6",desc:"<b>\u{1F4B3} CAISSE 2</b><br><br>\u{1F389} F\u00e9licitations\u00a0! Tu es au comptoir de Services Brossard, au guichet 2.<br><br>\u{1F465} Tu accueilles les citoyens en personne<br>\u{1F4B0} Tu effectues plusieurs encaissements<br>\u{1F4DE} Tu prends des appels<br>\u{1F4CB} Tu traites des requ\u00eates entre deux visites"},
+{label:"\u26A1 Caisse 4",color:"#f1c40f",desc:"<b>\u26A1 CAISSE 4</b><br><br>\u{1F389} F\u00e9licitations\u00a0! Tu es au comptoir de Services Brossard, au guichet 4.<br><br>\u{1F37D}\uFE0F Tu remplaces pour les d\u00eeners<br>\u{1F465} Tu accueilles les citoyens en personne<br>\u{1F4B3} Tu effectues plusieurs encaissements<br>\u{1F4DE} Tu prends des appels<br>\u{1F4CB} Tu traites des requ\u00eates entre deux visites"},
+{label:"\u{1F420} BO Aquarium",color:"#16a085",desc:"<b>\u{1F420} BACK OFFICE AQUARIUM</b><br><br>\u{1F389} F\u00e9licitations\u00a0! Tu es back office \u00e0 l\u2019aquarium.<br><br>\u{1F4C2} Tu fais des demandes internes<br>\u{1F4DE} Tu offres du soutien au t\u00e9l\u00e9phone"},
+{label:"\u{1F4DE} Maison",color:"#e74c3c",desc:"<b>\u{1F4DE} T\u00c9L\u00c9PHONE MAISON</b><br><br>\u{1F389} F\u00e9licitations tu es chez toi.<br><br>\u{1F4DE} Tu r\u00e9ponds au t\u00e9l\u00e9phone<br>\u{1F4CB} Tu fais des requ\u00eates"},
+{label:"\u{1F4AC} Facebook",color:"#2ecc71",desc:"<b>\u{1F4AC} T\u00c9L\u00c9PHONE FACEBOOK</b><br><br>\u{1F389} F\u00e9licitations tu es chez toi.<br><br>\u{1F4AC} Tu r\u00e9ponds sur les m\u00e9dias sociaux<br>\u{1F4DE} Tu r\u00e9ponds au t\u00e9l\u00e9phone<br>\u{1F4CB} Tu fais des requ\u00eates"},
+{label:"\u{1F41F} Tel Aquarium",color:"#2980b9",desc:"<b>\u{1F41F} T\u00c9L\u00c9PHONE AQUARIUM</b><br><br>\u{1F4DE} Tu r\u00e9ponds au t\u00e9l\u00e9phone<br>\u{1F4CB} Tu fais des requ\u00eates<br><br>\u{1F504} Tu es aussi le rempla\u00e7ant en cas d\u2019absence au comptoir"}
+];
+
+/* ── Canvas setup ── */
+const canvas=document.getElementById('wheel');
+const C=canvas.getContext('2d');
+const dpr=window.devicePixelRatio||1;
+const S=500;                       // logical size
+canvas.width=S*dpr;canvas.height=S*dpr;
+canvas.style.width=S+'px';canvas.style.height=S+'px';
+C.scale(dpr,dpr);
+
+const cx=S/2, cy=S/2, R=220;
+const N=options.length, ARC=2*Math.PI/N;
+
+let rot=0, spinning=false, winner=-1, muted=false, audioCtx=null;
+
+/* ── Audio ── */
+function aud(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext);return audioCtx}
+function tick(){
+  if(muted)return;var a=aud(),o=a.createOscillator(),g=a.createGain();
+  o.connect(g);g.connect(a.destination);
+  o.frequency.value=900+Math.random()*500;
+  g.gain.setValueAtTime(.12,a.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.05);
+  o.start();o.stop(a.currentTime+.06);
+}
+function fanfare(){
+  if(muted)return;var a=aud();
+  [523,659,784,1047].forEach(function(f,i){
+    var o=a.createOscillator(),g=a.createGain();
+    o.connect(g);g.connect(a.destination);o.frequency.value=f;
+    var t=a.currentTime+i*.13;
+    g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.45);
+    o.start(t);o.stop(t+.45);
+  });
+}
+
+/* ── Drawing ── */
+function draw(){
+  C.clearRect(0,0,S,S);
+  C.save();C.translate(cx,cy);C.rotate(rot);
+
+  for(var i=0;i<N;i++){
+    var a0=i*ARC, a1=a0+ARC, mid=a0+ARC/2;
+
+    /* slice fill */
+    C.beginPath();C.moveTo(0,0);C.arc(0,0,R,a0,a1);C.closePath();
+    C.fillStyle=options[i].color;C.fill();
+
+    /* dim non-winners */
+    if(winner>=0&&winner!==i){
+      C.fillStyle='rgba(210,210,210,.55)';C.fill();
+    }
+
+    /* slice border */
+    C.strokeStyle='rgba(255,255,255,.85)';C.lineWidth=2;C.stroke();
+
+    /* label */
+    C.save();C.rotate(mid);
+    C.fillStyle='#fff';
+    C.font='bold 14px "Segoe UI",system-ui,sans-serif';
+    C.textAlign='right';C.textBaseline='middle';
+    C.shadowColor='rgba(0,0,0,.45)';C.shadowBlur=3;
+    C.shadowOffsetX=1;C.shadowOffsetY=1;
+    C.fillText(options[i].label,R-20,0);
+    C.shadowBlur=0;C.shadowOffsetX=0;C.shadowOffsetY=0;
+    C.restore();
+  }
+
+  /* winner highlight ring */
+  if(winner>=0){
+    var wa0=winner*ARC, wa1=wa0+ARC;
+    C.beginPath();C.moveTo(0,0);C.arc(0,0,R+3,wa0,wa1);C.closePath();
+    C.strokeStyle='#FFD700';C.lineWidth=5;C.stroke();
+  }
+
+  /* center hub */
+  C.beginPath();C.arc(0,0,20,0,Math.PI*2);
+  C.fillStyle='#444';C.fill();
+  C.strokeStyle='#fff';C.lineWidth=2.5;C.stroke();
+
+  C.restore();
+}
+
+/* ── Slice detection ── */
+function sliceAtPointer(){
+  var a=((-Math.PI/2-rot)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);
+  return Math.floor(a/ARC);
+}
+function sliceAtXY(mx,my){
+  var dx=mx-cx,dy=my-cy,d=Math.sqrt(dx*dx+dy*dy);
+  if(d>R||d<20)return-1;
+  var a=((Math.atan2(dy,dx)-rot)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);
+  return Math.floor(a/ARC);
+}
+
+/* ── Spin ── */
+document.getElementById('spinBtn').addEventListener('click',function(){
+  if(spinning)return;
+  aud(); // user gesture → unlock audio
+  spinning=true;winner=-1;
+  this.disabled=true;
+  document.getElementById('result').innerHTML='';
+  document.getElementById('winnerDetail').style.display='none';
+  draw();
+
+  var dur=4500+Math.random()*2500;
+  var totalRot=(7+Math.random()*6)*Math.PI*2;
+  var r0=rot, t0=performance.now(), lastSl=sliceAtPointer();
+
+  (function frame(now){
+    var p=Math.min((now-t0)/dur,1);
+    var ease=1-Math.pow(1-p,3.5);
+    rot=r0+totalRot*ease;
+
+    var cur=sliceAtPointer();
+    if(cur!==lastSl){tick();lastSl=cur}
+    draw();
+
+    if(p<1){requestAnimationFrame(frame)}
+    else{
+      spinning=false;
+      document.getElementById('spinBtn').disabled=false;
+      rot=rot%(Math.PI*2);          // normalise
+      winner=sliceAtPointer();
+      draw();fanfare();
+      document.getElementById('result').innerHTML=
+        'Aujourd\u2019hui tu es assign\u00e9(e) \u00e0\u00a0: <strong>'+options[winner].label+'</strong> \u{1F389}';
+      var wd=document.getElementById('winnerDetail');
+      wd.innerHTML=options[winner].desc;
+      wd.style.display='block';
+    }
+  })(t0);
+});
+
+/* ── Mute ── */
+document.getElementById('muteBtn').addEventListener('click',function(){
+  muted=!muted;this.textContent=muted?'\u{1F507}':'\u{1F50A}';
+});
+
+/* ── Tooltip ── */
+var tip=document.getElementById('tooltip');
+canvas.addEventListener('mousemove',function(e){
+  var r=canvas.getBoundingClientRect();
+  var mx=(e.clientX-r.left)*(S/r.width);
+  var my=(e.clientY-r.top)*(S/r.height);
+  var idx=sliceAtXY(mx,my);
+  if(idx>=0){
+    tip.innerHTML=options[idx].desc;
+    tip.style.opacity='1';
+    var x=e.clientX+20, y=e.clientY+20;
+    tip.style.left=x+'px';tip.style.top=y+'px';
+    var tr=tip.getBoundingClientRect();
+    if(x+tr.width>window.innerWidth-12)x=e.clientX-tr.width-20;
+    if(y+tr.height>window.innerHeight-12)y=e.clientY-tr.height-20;
+    tip.style.left=x+'px';tip.style.top=y+'px';
+  }else{tip.style.opacity='0'}
+});
+canvas.addEventListener('mouseleave',function(){tip.style.opacity='0'});
+
+/* ── Initial draw ── */
+draw();
+</script>
+</body>
+</html>
