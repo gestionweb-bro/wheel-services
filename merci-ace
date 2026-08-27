@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Générique</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #000;
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Arial Narrow', Arial, sans-serif;
+  }
+
+  .starfield {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%;
+    height: 100%;
+    background: #000;
+    z-index: 0;
+  }
+
+  .star {
+    position: absolute;
+    background: white;
+    border-radius: 50%;
+    opacity: 0.8;
+  }
+
+  .stage {
+    position: relative;
+    width: 100%;
+    height: 100vh;
+    overflow: hidden;
+    perspective: 900px;
+    perspective-origin: 50% 100%;
+  }
+
+  .crawl-container {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    text-align: center;
+    transform-origin: 50% 100%;
+    animation: crawl 16s linear infinite;
+  }
+
+  @keyframes crawl {
+    0% {
+      transform: rotateX(25deg) translateY(0%) translateZ(0);
+    }
+    100% {
+      transform: rotateX(25deg) translateY(-120%) translateZ(-800px);
+    }
+  }
+
+  .title {
+    color: #ffe81f;
+    font-size: 6em;
+    font-weight: bold;
+    letter-spacing: 0.05em;
+    margin-bottom: 1.2em;
+    text-transform: uppercase;
+  }
+
+  .subtitle {
+    color: #ffe81f;
+    font-size: 2.8em;
+    margin-bottom: 2.5em;
+  }
+
+  .name {
+    color: #ffe81f;
+    font-size: 4.2em;
+    font-weight: bold;
+    margin: 0.9em 0;
+    text-transform: uppercase;
+  }
+
+  .fade-top {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%;
+    height: 15%;
+    background: linear-gradient(to bottom, #000 20%, transparent);
+    z-index: 2;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="starfield" id="starfield"></div>
+<div class="fade-top"></div>
+
+<div class="stage">
+  <div class="crawl-container">
+    <div class="title">Merci</div>
+
+    <div class="name">Marie-Pier Béland</div>
+    <div class="name">Catherine Berteau Lacoursière</div>
+    <div class="name">Laurence Cloutier</div>
+    <div class="name">Marilyne Dubuc</div>
+    <div class="name">Gabrielle Ferron</div>
+    <div class="name">Yannick Gosselin</div>
+    <div class="name">Annie Lalande</div>
+    <div class="name">Julie Ménard</div>
+    <div class="name">Pascale Payant</div>
+  </div>
+</div>
+
+<script>
+  const starfield = document.getElementById('starfield');
+  const numStars = 150;
+  for (let i = 0; i < numStars; i++) {
+    const star = document.createElement('div');
+    star.className = 'star';
+    const size = Math.random() * 2 + 1;
+    star.style.width = size + 'px';
+    star.style.height = size + 'px';
+    star.style.top = Math.random() * 100 + '%';
+    star.style.left = Math.random() * 100 + '%';
+    star.style.opacity = Math.random() * 0.7 + 0.3;
+    starfield.appendChild(star);
+  }
+</script>
+
+</body>
+</html>
